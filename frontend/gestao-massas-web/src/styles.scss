@@ -1,0 +1,445 @@
+:root {
+  --cor-primaria: #9a3412;
+  --cor-primaria-escura: #7c2d12;
+  --cor-fundo: #faf7f2;
+  --cor-superficie: #ffffff;
+  --cor-texto: #292524;
+  --cor-texto-suave: #57534e;
+  --cor-borda: #d6d3d1;
+  --cor-erro: #b91c1c;
+  --cor-erro-fundo: #fef2f2;
+  --raio: 10px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cor-primaria);
+  outline-offset: 2px;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+}
+
+h2 {
+  margin: 2rem 0 1rem;
+  font-size: 1.25rem;
+}
+
+.titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--cor-primaria);
+  border-radius: 6px;
+  background: var(--cor-primaria);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--cor-primaria-escura);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &.secundario {
+    background: var(--cor-superficie);
+    color: var(--cor-primaria);
+
+    &:hover:not(:disabled) {
+      background: var(--cor-fundo);
+    }
+  }
+}
+
+.cartao {
+  max-width: 40rem;
+  padding: 1.25rem;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+
+  > h2:first-child {
+    margin-top: 0;
+  }
+}
+
+.campo {
+  margin-bottom: 1rem;
+
+  label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #a8a29e;
+    border-radius: 6px;
+    background: var(--cor-superficie);
+    color: inherit;
+    font: inherit;
+  }
+
+  [aria-invalid='true'] {
+    border-color: var(--cor-erro);
+  }
+}
+
+.obrigatorio {
+  color: var(--cor-texto-suave);
+  font-weight: 400;
+}
+
+.ajuda {
+  margin: 0.25rem 0 0;
+  color: var(--cor-texto-suave);
+}
+
+.erro-campo {
+  margin: 0.25rem 0 0;
+  color: var(--cor-erro);
+}
+
+.opcao {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin-bottom: 1rem;
+
+  input {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--cor-primaria);
+  }
+}
+
+.acoes-formulario {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.filtros {
+  display: grid;
+  gap: 0 1rem;
+
+  @media (min-width: 40rem) {
+    grid-template-columns: 1fr 12rem;
+  }
+}
+
+.contagem {
+  margin: 0 0 0.5rem;
+  color: var(--cor-texto-suave);
+}
+
+.mensagem {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+
+  &.erro {
+    background: var(--cor-erro-fundo);
+    color: var(--cor-erro);
+  }
+
+  &.sucesso {
+    background: #ecfdf5;
+    color: #065f46;
+  }
+}
+
+.selo {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 0.875rem;
+
+  &.inativo {
+    background: #e7e5e4;
+    color: #44403c;
+  }
+}
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* No celular, cada linha da tabela vira um cartão. */
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  overflow-wrap: anywhere;
+
+  &.carregando {
+    opacity: 0.6;
+  }
+
+  @media (max-width: 39.99rem) {
+    &,
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tr {
+      margin-bottom: 0.75rem;
+      padding: 1rem;
+      background: var(--cor-superficie);
+      border: 1px solid var(--cor-borda);
+      border-radius: var(--raio);
+    }
+
+    .principal {
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+
+    [data-rotulo]::before {
+      content: attr(data-rotulo) ': ';
+      color: var(--cor-texto-suave);
+    }
+
+    .acoes .botao {
+      width: 100%;
+      margin-top: 0.75rem;
+    }
+  }
+
+  @media (min-width: 40rem) {
+    background: var(--cor-superficie);
+    border: 1px solid var(--cor-borda);
+
+    th,
+    td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--cor-borda);
+      text-align: left;
+    }
+
+    th,
+    .selo,
+    .botao,
+    .sem-quebra {
+      white-space: nowrap;
+    }
+
+    .principal {
+      font-weight: 600;
+    }
+
+    .acoes {
+      text-align: right;
+
+      .botao {
+        margin-block: 0.2rem;
+      }
+
+      .botao + .botao {
+        margin-left: 0.5rem;
+      }
+    }
+  }
+}
+
+.selo.pendente {
+  background: #fef3c7;
+  color: #78350f;
+}
+
+.mensagem.atencao {
+  background: #fef3c7;
+  color: #78350f;
+}
+
+.filtros.quatro {
+  grid-template-columns: 1fr 1fr;
+
+  @media (max-width: 39.99rem) {
+    .campo:nth-child(-n + 2) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 60rem) {
+    grid-template-columns: 1fr 10rem 10rem 10rem;
+  }
+}
+
+.dados {
+  margin: 0 0 1rem;
+
+  div {
+    margin-bottom: 0.5rem;
+  }
+
+  dt {
+    color: var(--cor-texto-suave);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .texto-livre {
+    white-space: pre-line;
+  }
+}
+
+.total {
+  margin: 1rem 0;
+  font-size: 1.25rem;
+}
+
+.tabela .itens {
+  @media (min-width: 60rem) {
+    min-width: 12rem;
+  }
+}
+
+.selo.critico {
+  background: var(--cor-erro-fundo);
+  color: var(--cor-erro);
+}
+
+.mensagem p {
+  margin: 0 0 0.75rem;
+
+  &:only-child {
+    margin: 0;
+  }
+}
+
+/* Um cartão por dia de produção. */
+.dias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+}
+
+legend {
+  padding: 0 0.5rem;
+  font-weight: 600;
+}
+
+.observacao {
+  max-width: 40rem;
+}
+
+.escolha {
+  padding: 0.75rem 1.25rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+
+  .opcao {
+    margin-bottom: 0;
+  }
+
+  .opcao input {
+    flex-shrink: 0;
+  }
+
+  .ajuda {
+    display: block;
+    margin: 0;
+  }
+}
+
+/* A impressão, ou "Salvar como PDF", leva só o conteúdo do relatório. */
+@media print {
+  body {
+    background: none;
+  }
+
+  app-layout header,
+  app-layout [role='status'],
+  .nao-imprimir {
+    display: none !important;
+  }
+
+  app-layout main {
+    max-width: none;
+    padding: 0;
+  }
+
+  .tabela {
+    font-size: 0.8125rem;
+
+    tr {
+      break-inside: avoid;
+    }
+  }
+}
+
+.so-impressao {
+  display: none;
+
+  @media print {
+    display: block;
+  }
+}

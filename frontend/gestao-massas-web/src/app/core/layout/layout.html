@@ -1,0 +1,41 @@
+<header>
+  <strong>Gestão de Massas</strong>
+  <button type="button" (click)="sair()">Sair</button>
+  <nav aria-label="Menu principal">
+    <a
+      routerLink="/"
+      routerLinkActive="ativo"
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="{ exact: true }"
+      >Início</a
+    >
+    <a routerLink="/pedidos" routerLinkActive="ativo" ariaCurrentWhenActive="page">Pedidos</a>
+    <a routerLink="/balcao" routerLinkActive="ativo" ariaCurrentWhenActive="page"
+      >Venda de balcão</a
+    >
+    <a routerLink="/planejamento" routerLinkActive="ativo" ariaCurrentWhenActive="page"
+      >Planejar produção</a
+    >
+    <a routerLink="/producao" routerLinkActive="ativo" ariaCurrentWhenActive="page"
+      >Registrar produção</a
+    >
+    <a routerLink="/estoque" routerLinkActive="ativo" ariaCurrentWhenActive="page">Estoque</a>
+    <a routerLink="/clientes" routerLinkActive="ativo" ariaCurrentWhenActive="page">Clientes</a>
+    <a routerLink="/produtos" routerLinkActive="ativo" ariaCurrentWhenActive="page">Produtos</a>
+    <a routerLink="/relatorios" routerLinkActive="ativo" ariaCurrentWhenActive="page">Relatórios</a>
+  </nav>
+</header>
+
+<main>
+  <div role="status">
+    @if (aviso()) {
+      <p class="mensagem sucesso">{{ aviso() }}</p>
+    }
+  </div>
+
+  @if (erro()) {
+    <p class="mensagem erro" role="alert">{{ erro() }}</p>
+  }
+
+  <router-outlet />
+</main>

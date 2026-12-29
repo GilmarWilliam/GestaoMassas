@@ -1,0 +1,139 @@
+<h1>{{ id() === undefined ? 'Novo pedido' : 'Editar pedido nº ' + id() }}</h1>
+
+@if (carregado()) {
+  <form class="cartao" [formGroup]="form" (ngSubmit)="salvar()">
+    <div class="campo">
+      <app-seletor-cliente [(cliente)]="cliente" />
+      @if (tentouSalvar() && !cliente()) {
+        <p class="erro-campo" role="alert">Escolha o cliente.</p>
+      }
+    </div>
+
+    <div class="datas">
+      <div class="campo">
+        <label for="dataPedido">Data do pedido</label>
+        <input
+          id="dataPedido"
+          type="date"
+          formControlName="dataPedido"
+          max="9999-12-31"
+          [attr.aria-invalid]="form.controls.dataPedido.invalid"
+          aria-describedby="erro-data-pedido"
+        />
+        <p id="erro-data-pedido" class="erro-campo">
+          @if (form.controls.dataPedido.invalid) {
+            Informe a data do pedido.
+          }
+        </p>
+      </div>
+      <div class="campo">
+        <label for="dataEntregaPrevista">Data de entrega</label>
+        <input
+          id="dataEntregaPrevista"
+          type="date"
+          formControlName="dataEntregaPrevista"
+          max="9999-12-31"
+          [attr.aria-invalid]="!!erroNaEntrega()"
+          aria-describedby="erro-entrega"
+        />
+        <p id="erro-entrega" class="erro-campo">{{ erroNaEntrega() }}</p>
+      </div>
+    </div>
+
+    <fieldset formArrayName="itens">
+      <legend>Produtos</legend>
+      <p class="ajuda">
+        @if (comEntrega()) {
+          Parte deste pedido já foi entregue: o preço não muda mais, e a quantidade não pode ficar
+          menor que a entregue.
+        } @else {
+          Preencha a quantidade só dos produtos pedidos.
+        }
+      </p>
+
+      @for (linha of linhas(); track linha.produtoId; let i = $index) {
+        @let campos = form.controls.itens.controls[i].controls;
+        <div class="produto" [formGroupName]="i">
+          <strong>{{ linha.nome }}</strong>
+          <div class="campo">
+            <label [for]="'quantidade' + i"
+              >Quantidade<span class="so-leitor"> de {{ linha.nome }}</span></label
+            >
+            <input
+              [id]="'quantidade' + i"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="0"
+              formControlName="quantidade"
+              [attr.aria-invalid]="campos.quantidade.touched && campos.quantidade.invalid"
+              [attr.aria-describedby]="'erro-quantidade' + i"
+            />
+            <p [id]="'erro-quantidade' + i" class="erro-campo">
+              @if (campos.quantidade.touched && campos.quantidade.invalid) {
+                Digite só números.
+              }
+            </p>
+          </div>
+          <div class="campo">
+            <label [for]="'preco' + i"
+              >Preço (R$)<span class="so-leitor"> de {{ linha.nome }}</span></label
+            >
+            <input
+              [id]="'preco' + i"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              formControlName="preco"
+              [attr.aria-invalid]="campos.preco.touched && campos.preco.invalid"
+              [attr.aria-describedby]="'erro-preco' + i"
+            />
+            <p [id]="'erro-preco' + i" class="erro-campo">
+              @if (campos.preco.touched && campos.preco.invalid) {
+                Exemplo: 12,50.
+              }
+            </p>
+          </div>
+        </div>
+      } @empty {
+        <p>
+          Nenhum produto ativo. <a routerLink="/produtos/novo">Cadastre um produto</a> antes do
+          pedido.
+        </p>
+      }
+
+      @if (tentouSalvar() && semItens()) {
+        <p class="erro-campo" role="alert">Informe a quantidade de ao menos um produto.</p>
+      }
+    </fieldset>
+
+    <p class="total">
+      Total: <strong>{{ total() | currency }}</strong>
+    </p>
+
+    <div class="campo">
+      <label for="observacoes">Observações</label>
+      <textarea id="observacoes" formControlName="observacoes" maxlength="1000" rows="3"></textarea>
+    </div>
+
+    @if (erro()) {
+      <p class="mensagem erro" role="alert">{{ erro() }}</p>
+    }
+
+    <div class="acoes-formulario">
+      <button type="submit" class="botao" [disabled]="salvando()">
+        {{ salvando() ? 'Salvando…' : 'Salvar pedido' }}
+      </button>
+      <a
+        class="botao secundario"
+        [routerLink]="id() === undefined ? '/pedidos' : '/pedidos/' + id()"
+        >Voltar</a
+      >
+    </div>
+  </form>
+} @else if (erro()) {
+  <p class="mensagem erro" role="alert">{{ erro() }}</p>
+  <a class="botao secundario" routerLink="/pedidos">Voltar</a>
+} @else {
+  <p>Carregando…</p>
+}

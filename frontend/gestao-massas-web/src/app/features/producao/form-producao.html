@@ -1,0 +1,221 @@
+<h1>Registrar produção</h1>
+
+<div class="filtros">
+  <div class="campo">
+    <label for="data">Quando a massa foi feita?</label>
+    <input
+      #campoData
+      id="data"
+      type="date"
+      [max]="formulario()?.hoje ?? '9999-12-31'"
+      [value]="data()"
+      [disabled]="enviando()"
+      (change)="mudarData(campoData.value)"
+    />
+  </div>
+</div>
+
+@if (formulario(); as f) {
+  @if (f.data > f.hoje) {
+    <p class="mensagem erro" role="alert">
+      Essa data ainda não chegou. Registre a produção no dia em que ela for feita ou depois.
+    </p>
+    <a class="botao secundario" routerLink="/producao">Voltar</a>
+  } @else if (f.producaoNaData) {
+    <div class="mensagem erro" role="alert">
+      <p>
+        Já existe produção registrada em {{ f.data | date: 'dd/MM/yyyy' }}. Só pode haver uma por
+        dia.
+      </p>
+      <a class="botao secundario" [routerLink]="['/producao', f.producaoNaData]"
+        >Ver a produção desse dia</a
+      >
+    </div>
+    <a class="botao secundario" routerLink="/producao">Voltar</a>
+  } @else if (!f.produtos.length) {
+    <p>
+      Nenhum produto ativo. <a routerLink="/produtos/novo">Cadastre um produto</a> para registrar a
+      produção.
+    </p>
+  } @else {
+    @if (f.dias.length) {
+      <fieldset class="cartao escolha">
+        <legend>Qual produção foi feita?</legend>
+        @for (dia of f.dias; track dia.id) {
+          <label class="opcao">
+            <input
+              type="radio"
+              name="escolha"
+              [checked]="escolha() === dia.id"
+              [disabled]="enviando()"
+              (change)="escolher(dia.id)"
+            />
+            <span>
+              Prevista para {{ dia.data | date: "dd/MM/yyyy '('EEE')'" }}, plano nº
+              {{ dia.planejamentoId }}
+              @if (dia.atrasado) {
+                <span class="selo critico">Passou da data</span>
+              }
+              <span class="ajuda">
+                @for (item of dia.itens; track item.produtoId; let ultimo = $last) {
+                  <span class="sem-quebra"
+                    >{{ item.quantidade | number }} × {{ item.produtoNome
+                    }}{{ ultimo ? '' : ', ' }}</span
+                  >
+                }
+              </span>
+            </span>
+          </label>
+        }
+        @if (!diaDaData()) {
+          <label class="opcao">
+            <input
+              type="radio"
+              name="escolha"
+              [checked]="escolha() === foraDoPlano"
+              [disabled]="enviando()"
+              (change)="escolher(foraDoPlano)"
+            />
+            <span>Nenhuma delas: foi uma produção fora do plano</span>
+          </label>
+        }
+      </fieldset>
+    }
+
+    @if (escolha() !== null) {
+      <section class="cartao">
+        <h2>Quantos rolos foram feitos?</h2>
+        @if (dia()) {
+          <p class="ajuda">Já preenchi com o previsto. Corrija se saiu diferente.</p>
+        }
+        <app-quantidades-do-dia
+          prefixo="feito"
+          [produtos]="produtos()"
+          [textos]="textos()"
+          [capacidade]="capacidade()"
+          (mudar)="mudarQuantidade($event)"
+        />
+      </section>
+
+      @if (outroDia(); as outro) {
+        <section class="cartao">
+          <h2>E a produção que estava prevista para {{ outro.data | date: 'dd/MM' }}?</h2>
+          <div class="campo">
+            <label for="outra-data">Nova data dela</label>
+            <input
+              #outraData
+              id="outra-data"
+              type="date"
+              max="9999-12-31"
+              [min]="f.hoje"
+              [value]="novaDataDoOutro()"
+              [attr.aria-invalid]="!!erroNaNovaData()"
+              aria-describedby="erro-outra-data"
+              (change)="novaDataDoOutro.set(outraData.value)"
+            />
+            <p id="erro-outra-data" class="erro-campo">{{ erroNaNovaData() }}</p>
+          </div>
+        </section>
+      }
+
+      @if (divisao().length) {
+        <section>
+          <h2>Como ficam os próximos dias do plano</h2>
+          <p>A produção saiu diferente do previsto. O que falta pode ser dividido de novo.</p>
+          <fieldset class="escolha">
+            <legend class="so-leitor">Divisão dos próximos dias</legend>
+            <label class="opcao">
+              <input
+                type="radio"
+                name="divisao"
+                [checked]="usarNovaDivisao()"
+                (change)="escolherDivisao(true)"
+              />
+              Usar a nova divisão (recomendado)
+            </label>
+            <label class="opcao">
+              <input
+                type="radio"
+                name="divisao"
+                [checked]="!usarNovaDivisao()"
+                (change)="escolherDivisao(false)"
+              />
+              Manter como estava
+            </label>
+          </fieldset>
+          @if (usarNovaDivisao()) {
+            <div class="dias">
+              @for (item of divisao(); track item.dia.id; let i = $index) {
+                <fieldset class="cartao">
+                  <legend>{{ item.dia.data | date: "dd/MM/yyyy '('EEE')'" }}</legend>
+                  <app-quantidades-do-dia
+                    [prefixo]="'dia' + i"
+                    [produtos]="produtos()"
+                    [textos]="item.textos"
+                    [capacidade]="capacidade()"
+                    (mudar)="mudarDivisao(i, $event)"
+                  />
+                </fieldset>
+              }
+            </div>
+          }
+        </section>
+      } @else if (avaliacao()?.precisaRedistribuir) {
+        <p class="mensagem atencao">
+          A produção saiu diferente do previsto e não encontrei uma nova divisão exata para os
+          próximos dias. Eles ficam como estavam; depois, ajuste o plano.
+        </p>
+      }
+
+      <section>
+        @if (avaliacao(); as a) {
+          <app-avisos-da-avaliacao
+            [avaliacao]="a"
+            semAfetados="Nenhum pedido é prejudicado por esta produção."
+          />
+        }
+
+        <div class="campo">
+          <label for="observacao">Observação <span class="obrigatorio">(opcional)</span></label>
+          <textarea
+            #texto
+            id="observacao"
+            rows="2"
+            maxlength="500"
+            [value]="observacao()"
+            (input)="observacao.set(texto.value)"
+          ></textarea>
+        </div>
+
+        @if (erro()) {
+          <div class="mensagem erro" role="alert">
+            <p>{{ erro() }}</p>
+            <button type="button" class="botao secundario" (click)="carregar(data())">
+              Atualizar os dados
+            </button>
+          </div>
+        }
+
+        <div class="acoes-formulario">
+          <button
+            type="button"
+            class="botao"
+            [disabled]="enviando() || carregando() || avaliando() || !pronto()"
+            (click)="registrar()"
+          >
+            {{ enviando() ? 'Registrando…' : 'Registrar produção' }}
+          </button>
+          <a class="botao secundario" routerLink="/producao">Voltar</a>
+        </div>
+        <p class="ajuda">Ao registrar, os rolos entram no estoque.</p>
+      </section>
+    } @else {
+      <a class="botao secundario" routerLink="/producao">Voltar</a>
+    }
+  }
+} @else if (erro()) {
+  <p class="mensagem erro" role="alert">{{ erro() }}</p>
+  <a class="botao secundario" routerLink="/producao">Voltar</a>
+} @else {
+  <p>Carregando…</p>
+}

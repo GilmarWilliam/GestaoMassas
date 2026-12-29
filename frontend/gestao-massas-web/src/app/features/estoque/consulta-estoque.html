@@ -1,0 +1,134 @@
+<h1>Estoque</h1>
+
+@if (erro()) {
+  <p class="mensagem erro" role="alert">{{ erro() }}</p>
+  <button type="button" class="botao secundario" (click)="carregarSaldos()">
+    Tentar novamente
+  </button>
+} @else if (saldos(); as lista) {
+  @if (lista.length) {
+    <table class="tabela">
+      <thead>
+        <tr>
+          <th scope="col">Produto</th>
+          <th scope="col">Em estoque</th>
+          <th scope="col">Segurança</th>
+          <th scope="col">Situação</th>
+          <th scope="col"><span class="so-leitor">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (saldo of lista; track saldo.produtoId) {
+          <tr>
+            <td class="principal">{{ saldo.produtoNome }}</td>
+            <td class="sem-quebra" data-rotulo="Em estoque">
+              <strong>{{ saldo.quantidade | number }}</strong>
+              {{ saldo.quantidade === 1 ? 'rolo' : 'rolos' }}
+              <div class="ajuda">{{ saldo.quantidade * saldo.pesoGramas | peso }}</div>
+            </td>
+            <td class="sem-quebra" data-rotulo="Estoque de segurança">
+              {{ saldo.estoqueSeguranca | number }}
+              {{ saldo.estoqueSeguranca === 1 ? 'rolo' : 'rolos' }}
+            </td>
+            <td data-rotulo="Situação">
+              @if (!saldo.produtoAtivo) {
+                <span class="selo inativo">Produto inativo</span>
+              } @else if (saldo.abaixoDaSeguranca) {
+                <span class="selo pendente">Abaixo da segurança</span>
+              } @else {
+                <span class="selo">Em dia</span>
+              }
+            </td>
+            <td class="acoes">
+              <a
+                class="botao secundario"
+                [routerLink]="['/estoque', saldo.produtoId, 'lancar']"
+                [attr.aria-label]="
+                  (saldo.possuiHistorico ? 'Ajustar ' : 'Informar estoque inicial de ') +
+                  saldo.produtoNome
+                "
+                >{{ saldo.possuiHistorico ? 'Ajustar' : 'Informar' }}</a
+              >
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <section>
+      <h2>Histórico</h2>
+
+      <div class="filtros">
+        <div class="campo">
+          <label for="produto">Produto</label>
+          <select #produto id="produto" (change)="filtrarProduto(produto.value)">
+            <option value="">Todos</option>
+            @for (saldo of lista; track saldo.produtoId) {
+              <option [value]="saldo.produtoId">{{ saldo.produtoNome }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      @if (erroNoHistorico()) {
+        <p class="mensagem erro" role="alert">{{ erroNoHistorico() }}</p>
+        <button type="button" class="botao secundario" (click)="mudarPagina(1)">
+          Tentar novamente
+        </button>
+      } @else if (historico(); as h) {
+        @if (h.itens.length) {
+          <table class="tabela">
+            <thead>
+              <tr>
+                <th scope="col">Data</th>
+                <th scope="col">Produto</th>
+                <th scope="col">O que aconteceu</th>
+                <th scope="col">Quantidade</th>
+                <th scope="col">Saldo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of h.itens; track item.id) {
+                <tr>
+                  <td class="sem-quebra" data-rotulo="Data">
+                    {{ item.dataHora | date: 'dd/MM/yyyy HH:mm' }}
+                  </td>
+                  <td data-rotulo="Produto">{{ item.produtoNome }}</td>
+                  <td data-rotulo="O que aconteceu">
+                    {{ origens[item.origem] }}
+                    <div class="ajuda">{{ item.motivo }}</div>
+                  </td>
+                  <td class="sem-quebra" data-rotulo="Quantidade">
+                    <strong
+                      >{{ item.tipo === 'Entrada' ? '+' : '−'
+                      }}{{ item.quantidade | number }}</strong
+                    >
+                  </td>
+                  <td class="sem-quebra" data-rotulo="Saldo">{{ item.saldoApos | number }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p>Nenhuma movimentação registrada.</p>
+        }
+
+        <app-paginacao
+          [pagina]="h.pagina"
+          [tamanhoPagina]="h.tamanhoPagina"
+          [total]="h.total"
+          (mudar)="mudarPagina($event)"
+        />
+      } @else {
+        <p>Carregando…</p>
+      }
+    </section>
+  } @else {
+    <p>
+      Nenhum produto ativo. <a routerLink="/produtos/novo">Cadastre um produto</a> para controlar o
+      estoque.
+    </p>
+  }
+} @else {
+  <p>Carregando…</p>
+}

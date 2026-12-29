@@ -1,0 +1,119 @@
+<div class="titulo">
+  <h1>Pedidos</h1>
+  <a class="botao" routerLink="/pedidos/novo">Novo pedido</a>
+</div>
+
+<div class="filtros quatro" role="search">
+  <div class="campo">
+    <label for="cliente">Cliente</label>
+    <input
+      #cliente
+      id="cliente"
+      type="search"
+      placeholder="Nome ou telefone"
+      autocomplete="off"
+      (input)="pesquisar(cliente.value)"
+    />
+  </div>
+  <div class="campo">
+    <label for="situacao">Status</label>
+    <select
+      #campoSituacao
+      id="situacao"
+      [value]="situacao()"
+      (change)="filtrarSituacao(campoSituacao.value)"
+    >
+      <option value="abertos">Em aberto</option>
+      <option value="pendentes">Pendentes</option>
+      <option value="confirmados">Confirmados</option>
+      <option value="producao">Em produção</option>
+      <option value="prontos">Prontos para entrega</option>
+      <option value="aguardando">Aguardando entrega</option>
+      <option value="concluidos">Entregues e encerrados</option>
+      <option value="cancelados">Cancelados</option>
+      <option value="todos">Todos</option>
+    </select>
+  </div>
+  <div class="campo">
+    <label for="de">Entrega de</label>
+    <input #de id="de" type="date" max="9999-12-31" (change)="filtrar({ entregaDe: de.value })" />
+  </div>
+  <div class="campo">
+    <label for="ate">Entrega até</label>
+    <input
+      #ate
+      id="ate"
+      type="date"
+      max="9999-12-31"
+      (change)="filtrar({ entregaAte: ate.value })"
+    />
+  </div>
+</div>
+
+@if (erro()) {
+  <p class="mensagem erro" role="alert">{{ erro() }}</p>
+  <button type="button" class="botao secundario" (click)="filtrar({})">Tentar novamente</button>
+} @else if (resultado(); as r) {
+  <p class="contagem" aria-live="polite">
+    {{ r.total }} {{ r.total === 1 ? 'pedido encontrado' : 'pedidos encontrados' }}
+  </p>
+
+  @if (r.itens.length) {
+    <table class="tabela" [class.carregando]="carregando()">
+      <thead>
+        <tr>
+          <th scope="col">Cliente</th>
+          <th scope="col">Entrega</th>
+          <th scope="col">Produtos</th>
+          <th scope="col">Total</th>
+          <th scope="col">Status</th>
+          <th scope="col"><span class="so-leitor">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (pedido of r.itens; track pedido.id) {
+          <tr>
+            <td class="principal">{{ pedido.clienteNome }}</td>
+            <td class="sem-quebra" data-rotulo="Entrega">
+              {{ pedido.dataEntregaPrevista | date: 'dd/MM/yyyy' }}
+            </td>
+            <td class="itens" data-rotulo="Produtos">
+              @for (item of pedido.itens; track item.produtoId) {
+                <div>{{ item.quantidade | number }} × {{ item.produtoNome }}</div>
+              }
+            </td>
+            <td class="sem-quebra" data-rotulo="Total">{{ pedido.valorTotal | currency }}</td>
+            <td data-rotulo="Status">
+              <span
+                class="selo"
+                [class.pendente]="pedido.status === 'Pendente'"
+                [class.inativo]="pedido.status === 'Cancelado'"
+                >{{ nomes[pedido.status] }}</span
+              >
+              @if (entregaParcial(pedido)) {
+                <span class="selo pendente">Entrega parcial</span>
+              }
+            </td>
+            <td class="acoes">
+              <a
+                class="botao secundario"
+                [routerLink]="['/pedidos', pedido.id]"
+                [attr.aria-label]="'Abrir pedido ' + pedido.id + ' de ' + pedido.clienteNome"
+                >Abrir</a
+              >
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  <app-paginacao
+    [pagina]="r.pagina"
+    [tamanhoPagina]="r.tamanhoPagina"
+    [total]="r.total"
+    (mudar)="filtrar({ pagina: $event })"
+  />
+} @else {
+  <p>Carregando…</p>
+}

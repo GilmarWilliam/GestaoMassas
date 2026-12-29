@@ -1,0 +1,73 @@
+<h1>{{ id() === undefined ? 'Novo cliente' : 'Editar cliente' }}</h1>
+
+@if (erro()) {
+  <p class="mensagem erro" role="alert">{{ erro() }}</p>
+}
+
+@if (carregado()) {
+  <form class="cartao" [formGroup]="form" (ngSubmit)="salvar()">
+    <div class="campo">
+      <label for="nome">Nome ou razão social <span class="obrigatorio">(obrigatório)</span></label>
+      <input
+        id="nome"
+        type="text"
+        formControlName="nome"
+        maxlength="150"
+        autocomplete="off"
+        [attr.aria-invalid]="form.controls.nome.touched && form.controls.nome.invalid"
+        aria-describedby="erro-nome"
+      />
+      <p id="erro-nome" class="erro-campo">
+        @if (form.controls.nome.touched && form.controls.nome.invalid) {
+          Informe o nome do cliente.
+        }
+      </p>
+    </div>
+
+    <div class="campo">
+      <label for="telefone">Telefone</label>
+      <input
+        id="telefone"
+        type="tel"
+        formControlName="telefone"
+        maxlength="30"
+        autocomplete="off"
+        placeholder="(00) 00000-0000"
+      />
+    </div>
+
+    <div class="campo">
+      <label for="endereco">Endereço</label>
+      <input
+        id="endereco"
+        type="text"
+        formControlName="endereco"
+        maxlength="300"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="campo">
+      <label for="observacoes">Observações</label>
+      <textarea id="observacoes" formControlName="observacoes" maxlength="1000" rows="4"></textarea>
+    </div>
+
+    @if (id() !== undefined) {
+      <label class="opcao">
+        <input type="checkbox" formControlName="ativo" />
+        Cliente ativo
+      </label>
+    }
+
+    <div class="acoes-formulario">
+      <button type="submit" class="botao" [disabled]="salvando()">
+        {{ salvando() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <a class="botao secundario" routerLink="/clientes">Voltar</a>
+    </div>
+  </form>
+} @else if (erro()) {
+  <a class="botao secundario" routerLink="/clientes">Voltar</a>
+} @else {
+  <p>Carregando…</p>
+}

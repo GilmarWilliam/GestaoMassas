@@ -1,0 +1,181 @@
+@if (erro()) {
+  <p class="mensagem erro" role="alert">{{ erro() }}</p>
+}
+
+@if (pedido(); as p) {
+  <div class="titulo">
+    <h1>{{ p.tipo === 'Balcao' ? 'Venda de balcão' : 'Pedido' }} nº {{ p.id }}</h1>
+    @if (entregaParcial(p)) {
+      <span class="selo pendente">Entrega parcial</span>
+    }
+    <span
+      class="selo"
+      [class.pendente]="p.status === 'Pendente'"
+      [class.inativo]="p.status === 'Cancelado'"
+      >{{ nomes[p.status] }}</span
+    >
+  </div>
+
+  @if (p.status === 'Pendente') {
+    <p class="mensagem atencao">
+      Este pedido ainda não foi confirmado e não entra no planejamento da produção.
+    </p>
+  }
+
+  @if (p.status === 'EmProducao') {
+    <p class="mensagem atencao">
+      Este pedido faz parte de um plano de produção. Se você mudar ou cancelar o pedido, confira o
+      <a routerLink="/planejamento">planejamento</a> depois.
+    </p>
+  }
+
+  @if (p.status === 'Pronto') {
+    <p class="mensagem sucesso">
+      Os rolos deste pedido já foram separados. Se você mudar o pedido, confira a separação.
+    </p>
+  }
+
+  <dl class="dados">
+    <div>
+      <dt>{{ p.tipo === 'Balcao' ? 'Comprador' : 'Cliente' }}</dt>
+      <dd>{{ p.clienteNome }}</dd>
+    </div>
+    <div>
+      <dt>Data do pedido</dt>
+      <dd>{{ p.dataPedido | date: 'dd/MM/yyyy' }}</dd>
+    </div>
+    <div>
+      <dt>Entrega</dt>
+      <dd>{{ p.dataEntregaPrevista | date: "dd/MM/yyyy '('EEEE')'" }}</dd>
+    </div>
+    @if (p.observacoes) {
+      <div>
+        <dt>Observações</dt>
+        <dd class="texto-livre">{{ p.observacoes }}</dd>
+      </div>
+    }
+  </dl>
+
+  <table class="tabela">
+    <thead>
+      <tr>
+        <th scope="col">Produto</th>
+        <th scope="col">Quantidade</th>
+        @if (temEntrega(p)) {
+          <th scope="col">Entregue</th>
+        }
+        @if (temCancelada(p)) {
+          <th scope="col">Cancelado</th>
+        }
+        @if (podeEntregar(p) && (temEntrega(p) || temCancelada(p))) {
+          <th scope="col">Falta entregar</th>
+        }
+        <th scope="col">Preço</th>
+        <th scope="col">Subtotal</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of p.itens; track item.produtoId) {
+        <tr>
+          <td class="principal">{{ item.produtoNome }}</td>
+          <td data-rotulo="Quantidade">{{ item.quantidade | number }}</td>
+          @if (temEntrega(p)) {
+            <td data-rotulo="Entregue">{{ item.quantidadeEntregue | number }}</td>
+          }
+          @if (temCancelada(p)) {
+            <td data-rotulo="Cancelado">{{ item.quantidadeCancelada | number }}</td>
+          }
+          @if (podeEntregar(p) && (temEntrega(p) || temCancelada(p))) {
+            <td data-rotulo="Falta entregar">{{ item.saldo | number }}</td>
+          }
+          <td class="sem-quebra" data-rotulo="Preço">{{ item.precoUnitario | currency }}</td>
+          <td class="sem-quebra" data-rotulo="Subtotal">{{ item.valorTotal | currency }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <p class="total">
+    Total: <strong>{{ p.valorTotal | currency }}</strong>
+    @if (p.status !== 'Cancelado' && p.valorEfetivo !== p.valorTotal) {
+      <br />Sem o que foi cancelado: <strong>{{ p.valorEfetivo | currency }}</strong>
+    }
+  </p>
+
+  <app-entregas-do-pedido [pedido]="p" (estornada)="carregar()" />
+
+  @if (perguntando() === 'encerrar') {
+    <div class="mensagem atencao" role="alert">
+      <p>
+        O cliente não vai mais querer o que falta entregar? Esses rolos deixam de contar para a
+        produção, e o pedido é encerrado.
+      </p>
+      <div class="acoes-formulario">
+        <button type="button" class="botao" [disabled]="enviando()" (click)="encerrarSaldo(p)">
+          Sim, encerrar o pedido
+        </button>
+        <button
+          type="button"
+          class="botao secundario"
+          [disabled]="enviando()"
+          (click)="perguntando.set(null)"
+        >
+          Não, manter
+        </button>
+      </div>
+    </div>
+  } @else if (perguntando() === 'cancelar') {
+    <div class="mensagem erro" role="alert">
+      <p>Cancelar este pedido? Essa ação não pode ser desfeita.</p>
+      <div class="acoes-formulario">
+        <button type="button" class="botao" [disabled]="enviando()" (click)="cancelar(p)">
+          Sim, cancelar o pedido
+        </button>
+        <button
+          type="button"
+          class="botao secundario"
+          [disabled]="enviando()"
+          (click)="perguntando.set(null)"
+        >
+          Não, manter
+        </button>
+      </div>
+    </div>
+  } @else {
+    <div class="acoes-formulario">
+      @if (p.status === 'Pendente') {
+        <button type="button" class="botao" [disabled]="enviando()" (click)="confirmar(p)">
+          Confirmar pedido
+        </button>
+      }
+      @if (podeEntregar(p)) {
+        <a class="botao" [routerLink]="['/pedidos', p.id, 'entregar']">Registrar entrega</a>
+      }
+      @if (p.status === 'Confirmado' || p.status === 'EmProducao') {
+        <button
+          type="button"
+          class="botao secundario"
+          [disabled]="enviando()"
+          (click)="marcarPronto(p)"
+        >
+          Marcar como pronto
+        </button>
+      }
+      @if (p.status === 'Pendente' || podeEntregar(p)) {
+        <a class="botao secundario" [routerLink]="['/pedidos', p.id, 'editar']">Editar</a>
+        <button
+          type="button"
+          class="botao secundario"
+          [disabled]="enviando()"
+          (click)="perguntando.set(temEntrega(p) ? 'encerrar' : 'cancelar')"
+        >
+          {{ temEntrega(p) ? 'Encerrar sem entregar o resto' : 'Cancelar pedido' }}
+        </button>
+      }
+      <a class="botao secundario" routerLink="/pedidos">Voltar</a>
+    </div>
+  }
+} @else if (erro()) {
+  <a class="botao secundario" routerLink="/pedidos">Voltar</a>
+} @else {
+  <p>Carregando…</p>
+}

@@ -1,0 +1,148 @@
+@if (producao(); as p) {
+  <div class="titulo">
+    <h1>Produção de {{ p.data | date: 'dd/MM/yyyy' }}</h1>
+    <span class="selo" [class.inativo]="p.status === 'Estornada'">{{
+      p.status === 'Estornada' ? 'Estornada' : 'Registrada'
+    }}</span>
+  </div>
+
+  <dl class="dados">
+    <div>
+      <dt>Total</dt>
+      <dd>{{ p.pesoTotalGramas | peso }}</dd>
+    </div>
+    <div>
+      <dt>Plano</dt>
+      <dd>
+        @if (p.planejamentoId) {
+          <a [routerLink]="['/planejamento', p.planejamentoId]">Plano nº {{ p.planejamentoId }}</a>
+          @if (p.dataPrevista && p.dataPrevista !== p.data) {
+            , previsto para {{ p.dataPrevista | date: 'dd/MM/yyyy' }}
+          }
+        } @else {
+          Fora do plano
+        }
+      </dd>
+    </div>
+    <div>
+      <dt>Registrada em</dt>
+      <dd>{{ p.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</dd>
+    </div>
+    @if (p.observacao) {
+      <div>
+        <dt>Observação</dt>
+        <dd class="texto-livre">{{ p.observacao }}</dd>
+      </div>
+    }
+    @if (p.motivoEstorno) {
+      <div>
+        <dt>Estornada em</dt>
+        <dd>{{ p.estornadaEm | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      </div>
+      <div>
+        <dt>Motivo do estorno</dt>
+        <dd class="texto-livre">{{ p.motivoEstorno }}</dd>
+      </div>
+    }
+  </dl>
+
+  <table class="tabela">
+    <thead>
+      <tr>
+        <th scope="col">Produto</th>
+        <th scope="col">Rolos produzidos</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of p.itens; track item.produtoId) {
+        <tr>
+          <td class="principal">{{ item.produtoNome }}</td>
+          <td data-rotulo="Rolos produzidos">{{ item.quantidade | number }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <section>
+    @if (erro()) {
+      <p class="mensagem erro" role="alert">{{ erro() }}</p>
+    }
+
+    @if (estornando()) {
+      <form class="cartao" (submit)="$event.preventDefault(); estornar(p)">
+        <h2>Estornar esta produção?</h2>
+        <p>
+          Os rolos saem do estoque e a data fica livre para registrar de novo, com os números
+          certos.
+          @if (p.voltaAoPlano) {
+            O dia volta para o plano nº {{ p.planejamentoId }}.
+          }
+        </p>
+        <div class="campo">
+          <label for="motivo">Motivo</label>
+          <input
+            #campoMotivo
+            id="motivo"
+            type="text"
+            maxlength="300"
+            autocomplete="off"
+            [value]="motivo()"
+            (input)="motivo.set(campoMotivo.value)"
+          />
+        </div>
+        @if (p.precisaDeNovaData) {
+          <div class="campo">
+            <label for="nova-data">Nova data prevista no plano</label>
+            <input
+              #campoData
+              id="nova-data"
+              type="date"
+              max="9999-12-31"
+              [value]="novaData()"
+              aria-describedby="ajuda-data"
+              (change)="novaData.set(campoData.value)"
+            />
+            <p id="ajuda-data" class="ajuda">
+              A data original já passou ou foi ocupada. Se for só uma correção, escolha uma data
+              livre: ao registrar de novo, você ainda poderá informar o dia em que a massa foi
+              feita.
+            </p>
+          </div>
+        }
+        <div class="acoes-formulario">
+          <button
+            type="submit"
+            class="botao"
+            [disabled]="enviando() || !motivo().trim() || (p.precisaDeNovaData && !novaData())"
+          >
+            {{ enviando() ? 'Estornando…' : 'Sim, estornar' }}
+          </button>
+          <button
+            type="button"
+            class="botao secundario"
+            [disabled]="enviando()"
+            (click)="estornando.set(false)"
+          >
+            Não, manter
+          </button>
+        </div>
+      </form>
+    } @else {
+      <div class="acoes-formulario">
+        @if (p.status === 'Confirmada') {
+          <button type="button" class="botao secundario" (click)="estornando.set(true)">
+            Estornar
+          </button>
+        } @else {
+          <a class="botao" routerLink="/producao/nova">Registrar de novo</a>
+        }
+        <a class="botao secundario" routerLink="/producao">Voltar</a>
+      </div>
+    }
+  </section>
+} @else if (erro()) {
+  <p class="mensagem erro" role="alert">{{ erro() }}</p>
+  <a class="botao secundario" routerLink="/producao">Voltar</a>
+} @else {
+  <p>Carregando…</p>
+}

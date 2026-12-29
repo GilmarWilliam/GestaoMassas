@@ -1,0 +1,268 @@
+@if (erro()) {
+  <p class="mensagem erro" role="alert">{{ erro() }}</p>
+}
+
+@if (plano(); as p) {
+  @let aberto = p.status === 'Confirmado';
+  <div class="titulo">
+    <h1>Plano nº {{ p.id }}</h1>
+    <span class="selo" [class.inativo]="!aberto">{{ nomes[p.status] }}</span>
+  </div>
+  <p>Atende entregas até {{ p.dataLimite | date: 'dd/MM/yyyy' }}.</p>
+  @if (p.observacao) {
+    <p>Observação: {{ p.observacao }}</p>
+  }
+
+  @if (produtosAbaixo().length) {
+    <div class="mensagem atencao">
+      <strong>Este plano não cobre mais tudo o que os pedidos precisam:</strong>
+      @for (item of produtosAbaixo(); track item.produtoId) {
+        <div>
+          {{ item.produtoNome }}: planejado {{ item.planejado | number }}, precisa de
+          {{ item.necessidadeAgora | number }}.
+        </div>
+      }
+    </div>
+  }
+  @if (produtosAcima().length) {
+    <div class="mensagem atencao">
+      <strong>Os pedidos diminuíram desde a confirmação:</strong>
+      @for (item of produtosAcima(); track item.produtoId) {
+        <div>
+          {{ item.produtoNome }}: planejado {{ item.planejado | number }}, precisa de
+          {{ item.necessidadeAgora | number }}.
+        </div>
+      }
+      Se quiser, ajuste o plano. O que passar fica para o estoque.
+    </div>
+  }
+
+  @if (p.precisaRedistribuir) {
+    <div class="mensagem atencao">
+      <p>
+        <strong>Redistribuição necessária.</strong> Os dias que faltam não somam a quantidade
+        planejada. Isso acontece quando a produção sai diferente do previsto ou é estornada.
+      </p>
+      <a class="botao secundario" [routerLink]="['/planejamento', p.id, 'ajustar']"
+        >Ajustar os dias que faltam</a
+      >
+    </div>
+  }
+
+  @if (diasFeitos()) {
+    <section>
+      <h2>Andamento</h2>
+      <p>
+        {{ diasFeitos() }} {{ diasFeitos() === 1 ? 'dia feito' : 'dias feitos'
+        }}{{
+          diasQueFaltam()
+            ? diasQueFaltam() === 1
+              ? ', falta 1 dia'
+              : ', faltam ' + diasQueFaltam() + ' dias'
+            : ''
+        }}.
+      </p>
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th scope="col">Produto</th>
+            <th scope="col">Planejado</th>
+            <th scope="col">Produzido</th>
+            @if (aberto) {
+              <th scope="col">Falta produzir</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of p.produtos; track item.produtoId) {
+            <tr>
+              <td class="principal">{{ item.produtoNome }}</td>
+              <td data-rotulo="Planejado">{{ item.meta | number }}</td>
+              <td data-rotulo="Produzido">{{ item.produzido | number }}</td>
+              @if (aberto) {
+                <td data-rotulo="Falta produzir">{{ item.restante | number }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  <section>
+    <h2>Dias de produção</h2>
+    <table class="tabela">
+      <thead>
+        <tr>
+          <th scope="col">Data</th>
+          <th scope="col">Produção</th>
+          <th scope="col">Situação</th>
+          <th scope="col"><span class="so-leitor">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (dia of p.dias; track dia.id) {
+          <tr>
+            <td class="principal">{{ dia.data | date: "dd/MM/yyyy '('EEE')'" }}</td>
+            <td data-rotulo="Produção">
+              @for (item of dia.itens; track item.produtoId) {
+                <div>{{ item.quantidade | number }} × {{ item.produtoNome }}</div>
+              }
+            </td>
+            <td data-rotulo="Situação">
+              @if (dia.atrasado) {
+                <span class="selo critico">Passou da data</span>
+              } @else if (dia.status === 'Realizado') {
+                <span class="selo">Feito</span>
+                @if (dia.produzidoEm !== dia.data) {
+                  <div>em {{ dia.produzidoEm | date: 'dd/MM/yyyy' }}</div>
+                }
+              } @else if (dia.status === 'Dispensado') {
+                <span class="selo inativo">Dispensado</span>
+              } @else {
+                <span class="selo">Previsto</span>
+              }
+            </td>
+            <td class="acoes">
+              @if (dia.producaoId) {
+                <a
+                  class="botao secundario"
+                  [routerLink]="['/producao', dia.producaoId]"
+                  [attr.aria-label]="'Ver a produção de ' + (dia.produzidoEm | date: 'dd/MM')"
+                  >Ver produção</a
+                >
+              }
+              @if (aberto && dia.status === 'Previsto') {
+                <button
+                  type="button"
+                  class="botao secundario"
+                  [disabled]="enviando()"
+                  [attr.aria-label]="'Mudar a data de ' + (dia.data | date: 'dd/MM')"
+                  (click)="mudar(dia, 'reagendar')"
+                >
+                  Mudar data
+                </button>
+                <button
+                  type="button"
+                  class="botao secundario"
+                  [disabled]="enviando()"
+                  [attr.aria-label]="'Dispensar ' + (dia.data | date: 'dd/MM')"
+                  (click)="mudar(dia, 'dispensar')"
+                >
+                  Dispensar
+                </button>
+              }
+            </td>
+          </tr>
+          @if (mudanca()?.dia?.id === dia.id) {
+            <tr>
+              <td colspan="4">
+                @if (mudanca()!.acao === 'reagendar') {
+                  <div class="campo">
+                    <label for="nova-data">Nova data</label>
+                    <input
+                      #data
+                      id="nova-data"
+                      type="date"
+                      max="9999-12-31"
+                      [value]="novaData()"
+                      (change)="escolherData(dia, data.value)"
+                    />
+                  </div>
+                } @else {
+                  <p>
+                    <strong>Dispensar a produção de {{ dia.data | date: 'dd/MM/yyyy' }}?</strong>
+                    O que ela atenderia volta para a lista do que falta produzir.
+                  </p>
+                }
+                @if (avaliacao(); as a) {
+                  <app-avisos-da-avaliacao
+                    [avaliacao]="a"
+                    semAfetados="Nenhum pedido é prejudicado por essa mudança."
+                  />
+                }
+                <div class="acoes-formulario">
+                  <button
+                    type="button"
+                    class="botao"
+                    [disabled]="enviando() || !avaliacao()"
+                    (click)="confirmarMudanca(p)"
+                  >
+                    {{ mudanca()!.acao === 'reagendar' ? 'Salvar nova data' : 'Sim, dispensar' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="botao secundario"
+                    [disabled]="enviando()"
+                    (click)="mudanca.set(null)"
+                  >
+                    Deixar como está
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </section>
+
+  @if (p.cobertura.length) {
+    <section>
+      <h2>Pedidos deste plano</h2>
+      <app-tabela-cobertura [itens]="p.cobertura" />
+    </section>
+  }
+
+  <section class="rodape">
+    @if (cancelando()) {
+      <div class="mensagem erro" role="alert">
+        <p>
+          @if (diasFeitos()) {
+            Encerrar este plano antes do fim? O que já foi produzido continua no estoque, e os dias
+            que faltam são dispensados.
+          } @else {
+            Cancelar este plano?
+          }
+          Os pedidos continuam valendo, e o que ainda falta volta para a lista do que produzir. Essa
+          ação não pode ser desfeita.
+        </p>
+        <div class="acoes-formulario">
+          <button type="button" class="botao" [disabled]="enviando()" (click)="cancelar(p)">
+            {{ diasFeitos() ? 'Sim, encerrar o plano' : 'Sim, cancelar o plano' }}
+          </button>
+          <button
+            type="button"
+            class="botao secundario"
+            [disabled]="enviando()"
+            (click)="cancelando.set(false)"
+          >
+            Não, manter
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="acoes-formulario">
+        @if (aberto) {
+          <a class="botao" routerLink="/producao/nova">Registrar produção</a>
+          <a class="botao secundario" [routerLink]="['/planejamento', p.id, 'ajustar']"
+            >Ajustar plano</a
+          >
+          <button
+            type="button"
+            class="botao secundario"
+            [disabled]="enviando()"
+            (click)="pedirCancelamento()"
+          >
+            {{ diasFeitos() ? 'Encerrar plano' : 'Cancelar plano' }}
+          </button>
+        }
+        <a class="botao secundario" routerLink="/planejamento">Voltar</a>
+      </div>
+    }
+  </section>
+} @else if (erro()) {
+  <a class="botao secundario" routerLink="/planejamento">Voltar</a>
+} @else {
+  <p>Carregando…</p>
+}

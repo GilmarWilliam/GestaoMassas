@@ -1,0 +1,253 @@
+<h1>{{ id() === undefined ? 'Planejar produção' : 'Ajustar plano nº ' + id() }}</h1>
+
+@if (id() === undefined) {
+  <div class="filtros">
+    <div class="campo">
+      <label for="limite">Atender entregas até</label>
+      <input
+        #limite
+        id="limite"
+        type="date"
+        max="9999-12-31"
+        [value]="dataLimite()"
+        (change)="mudarDataLimite(limite.value)"
+      />
+      <p class="ajuda">Pedidos atrasados também entram na conta.</p>
+    </div>
+  </div>
+}
+
+@if (simulacao(); as s) {
+  @if (s.haDiasAtrasados) {
+    <p class="mensagem atencao">
+      Há produção planejada que passou da data. É melhor
+      <a routerLink="/planejamento">resolver isso antes</a>, para não produzir a mais.
+    </p>
+  }
+
+  <section [class.carregando]="calculando()">
+    <h2>O que falta produzir</h2>
+    <table class="tabela">
+      <thead>
+        <tr>
+          <th scope="col">Produto</th>
+          <th scope="col">Pedidos</th>
+          <th scope="col">Em estoque</th>
+          <th scope="col">Já planejado</th>
+          <th scope="col">Falta para os pedidos</th>
+          <th scope="col">Para a segurança</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (produto of s.produtos; track produto.produtoId) {
+          <tr>
+            <td class="principal">{{ produto.produtoNome }}</td>
+            <td data-rotulo="Pedidos">{{ produto.demanda | number }}</td>
+            <td data-rotulo="Em estoque">{{ produto.estoque | number }}</td>
+            <td data-rotulo="Já planejado">{{ produto.jaPlanejado | number }}</td>
+            <td data-rotulo="Falta para os pedidos">
+              <strong>{{ produto.obrigatoria | number }}</strong>
+            </td>
+            <td data-rotulo="Para a segurança">{{ produto.reposicao | number }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6">Nenhum produto ativo.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    @if (s.pedidos.length) {
+      <details>
+        <summary>
+          {{ s.pedidos.length }}
+          {{ s.pedidos.length === 1 ? 'pedido depende' : 'pedidos dependem' }} desta produção
+        </summary>
+        <ul>
+          @for (pedido of s.pedidos; track pedido.pedidoId) {
+            <li>
+              {{ pedido.clienteNome }}, entrega em {{ pedido.dataEntrega | date: 'dd/MM/yyyy' }}
+            </li>
+          }
+        </ul>
+      </details>
+    }
+    @if (s.pedidosDepois.length) {
+      <details>
+        <summary>
+          {{ s.pedidosDepois.length }}
+          {{ s.pedidosDepois.length === 1 ? 'pedido fica' : 'pedidos ficam' }} para outro plano, com
+          entrega depois de {{ s.dataLimite | date: 'dd/MM' }}
+        </summary>
+        <ul>
+          @for (pedido of s.pedidosDepois; track pedido.pedidoId) {
+            <li>
+              {{ pedido.clienteNome }}, entrega em {{ pedido.dataEntrega | date: 'dd/MM/yyyy' }}
+            </li>
+          }
+        </ul>
+      </details>
+    }
+  </section>
+
+  <section [class.carregando]="calculando()">
+    <h2>Dias de produção</h2>
+    <div class="quantidade-de-dias">
+      <button
+        type="button"
+        class="botao secundario"
+        aria-label="Um dia a menos"
+        [disabled]="calculando() || dias().length <= s.diasMinimos"
+        (click)="calcular(dias().length - 1)"
+      >
+        −
+      </button>
+      <strong aria-live="polite"
+        >{{ dias().length }} {{ dias().length === 1 ? 'dia' : 'dias' }}</strong
+      >
+      <button
+        type="button"
+        class="botao secundario"
+        aria-label="Um dia a mais"
+        [disabled]="calculando()"
+        (click)="calcular(dias().length + 1)"
+      >
+        +
+      </button>
+      <span class="ajuda">{{ s.capacidadeDiaGramas | peso }} em cada dia</span>
+    </div>
+
+    @if (dias().length < s.diasParaMeta) {
+      <div class="mensagem atencao">
+        <p>
+          {{
+            s.diasMinimos
+              ? 'Estes dias atendem os pedidos.'
+              : 'Nenhum pedido depende de produção agora.'
+          }}
+          Para completar também o estoque de segurança, o recomendado é
+          <strong>{{ s.diasParaMeta }} {{ s.diasParaMeta === 1 ? 'dia' : 'dias' }}</strong
+          >.
+        </p>
+        <button
+          type="button"
+          class="botao secundario"
+          [disabled]="calculando()"
+          (click)="calcular(s.diasParaMeta)"
+        >
+          Usar {{ s.diasParaMeta }} {{ s.diasParaMeta === 1 ? 'dia' : 'dias' }}
+        </button>
+      </div>
+    } @else if (!dias().length) {
+      <p class="mensagem sucesso">Não é preciso produzir para este período.</p>
+    }
+
+    @if (s.semDistribuicaoExata) {
+      <p class="mensagem atencao">
+        Não encontrei uma divisão que feche exatamente {{ s.capacidadeDiaGramas | peso }} por dia
+        com estes produtos. Preencha as quantidades ou tente outro número de dias.
+      </p>
+    }
+
+    <div class="dias">
+      @for (dia of dias(); track $index; let i = $index) {
+        <fieldset class="cartao">
+          <legend>{{ i + 1 }}º dia</legend>
+          <div class="campo">
+            <label [for]="'data' + i">Data</label>
+            <input
+              #data
+              [id]="'data' + i"
+              type="date"
+              max="9999-12-31"
+              [min]="s.hoje"
+              [value]="dia.data"
+              [attr.aria-invalid]="!!errosNasDatas()[i]"
+              [attr.aria-describedby]="'aviso-data' + i"
+              (change)="mudarData(i, data.value)"
+            />
+            <p [id]="'aviso-data' + i" [class]="errosNasDatas()[i] ? 'erro-campo' : 'ajuda'">
+              @if (errosNasDatas()[i]) {
+                {{ errosNasDatas()[i] }}
+              } @else {
+                {{ dia.data | date: 'EEEE'
+                }}{{ foraDosDias(dia.data) ? ': fora dos dias de produção configurados.' : '' }}
+              }
+            </p>
+          </div>
+          <app-quantidades-do-dia
+            [prefixo]="'q' + i"
+            [produtos]="s.produtos"
+            [textos]="dia.quantidades"
+            [capacidade]="s.capacidadeDiaGramas"
+            (mudar)="mudarQuantidade(i, $event.produtoId, $event.texto)"
+          />
+        </fieldset>
+      }
+    </div>
+  </section>
+
+  @if (dias().length) {
+    <section>
+      <h2>Resultado</h2>
+      @if (faltas().length) {
+        <div class="mensagem erro" role="alert">
+          Ainda faltam para os pedidos:
+          @for (falta of faltas(); track falta.nome) {
+            <div>
+              <strong>{{ falta.quantidade | number }} × {{ falta.nome }}</strong>
+            </div>
+          }
+        </div>
+      } @else if (avaliacao(); as a) {
+        <app-avisos-da-avaliacao [avaliacao]="a" />
+      }
+
+      <div class="campo observacao">
+        <label for="observacao">Observação <span class="obrigatorio">(opcional)</span></label>
+        <textarea
+          #texto
+          id="observacao"
+          rows="2"
+          maxlength="500"
+          [value]="observacao()"
+          (input)="observacao.set(texto.value)"
+        ></textarea>
+      </div>
+
+      @if (erro()) {
+        <div class="mensagem erro" role="alert">
+          <p>{{ erro() }}</p>
+          <button type="button" class="botao secundario" (click)="calcular()">
+            Calcular de novo
+          </button>
+        </div>
+      }
+
+      <div class="acoes-formulario">
+        <button
+          type="button"
+          class="botao"
+          [disabled]="enviando() || calculando() || !pronto()"
+          (click)="confirmar()"
+        >
+          {{ enviando() ? 'Salvando…' : id() === undefined ? 'Confirmar plano' : 'Salvar ajustes' }}
+        </button>
+        <a
+          class="botao secundario"
+          [routerLink]="id() === undefined ? '/planejamento' : '/planejamento/' + id()"
+          >Voltar</a
+        >
+      </div>
+      <p class="ajuda">O estoque só aumenta quando a produção for registrada.</p>
+    </section>
+  } @else {
+    <a class="botao secundario" routerLink="/planejamento">Voltar</a>
+  }
+} @else if (erro()) {
+  <p class="mensagem erro" role="alert">{{ erro() }}</p>
+  <a class="botao secundario" routerLink="/planejamento">Voltar</a>
+} @else {
+  <p>{{ calculando() || id() !== undefined ? 'Calculando…' : 'Escolha a data para calcular.' }}</p>
+}

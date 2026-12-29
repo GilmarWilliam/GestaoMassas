@@ -1,0 +1,128 @@
+<div class="titulo">
+  <h1>Planejamento da produção</h1>
+  <div class="acoes-formulario">
+    <a class="botao" routerLink="/planejamento/novo">Planejar produção</a>
+    <a class="botao secundario" routerLink="/planejamento/configuracao">Dias de produção</a>
+  </div>
+</div>
+
+@if (atrasados().length) {
+  <div class="mensagem erro" role="alert">
+    <p>
+      <strong>Há produção que passou da data.</strong> Ela não conta mais para atender os pedidos.
+      Abra o plano para escolher outra data ou dispensar o dia.
+    </p>
+    <div class="acoes-formulario">
+      @for (plano of atrasados(); track plano.id) {
+        <a class="botao secundario" [routerLink]="['/planejamento', plano.id]"
+          >Resolver plano nº {{ plano.id }}</a
+        >
+      }
+    </div>
+  </div>
+}
+
+<section>
+  <h2>Planos</h2>
+  <div class="filtros">
+    <div class="campo">
+      <label for="situacao">Mostrar</label>
+      <select #situacao id="situacao" (change)="filtrar(situacao.value)">
+        <option value="Confirmado">Em aberto</option>
+        <option value="Realizado">Concluídos</option>
+        <option value="Encerrado">Encerrados antes do fim</option>
+        <option value="Cancelado">Cancelados</option>
+        <option value="">Todos</option>
+      </select>
+    </div>
+  </div>
+
+  @if (erro()) {
+    <p class="mensagem erro" role="alert">{{ erro() }}</p>
+    <button type="button" class="botao secundario" (click)="mudarPagina(1)">
+      Tentar novamente
+    </button>
+  } @else if (planos(); as r) {
+    @if (r.itens.length) {
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th scope="col">Plano</th>
+            <th scope="col">Dias de produção</th>
+            <th scope="col">Total</th>
+            <th scope="col">Situação</th>
+            <th scope="col"><span class="so-leitor">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (plano of r.itens; track plano.id) {
+            <tr>
+              <td class="principal">Nº {{ plano.id }}</td>
+              <td data-rotulo="Dias de produção">
+                @for (dia of plano.dias; track dia.id; let ultimo = $last) {
+                  <span class="sem-quebra"
+                    >{{ dia.data | date: 'dd/MM' }}{{ dia.atrasado ? ' (passou)' : ''
+                    }}{{ dia.status === 'Dispensado' ? ' (dispensado)' : ''
+                    }}{{ dia.status === 'Realizado' ? ' (feito)' : ''
+                    }}{{ ultimo ? '' : ', ' }}</span
+                  >
+                }
+              </td>
+              <td data-rotulo="Total">
+                @for (item of plano.totais; track item.produtoId) {
+                  <div>{{ item.quantidade | number }} × {{ item.produtoNome }}</div>
+                }
+              </td>
+              <td data-rotulo="Situação">
+                @if (plano.status !== 'Confirmado') {
+                  <span class="selo inativo">{{ nomes[plano.status] }}</span>
+                } @else if (temAtraso(plano)) {
+                  <span class="selo critico">Atrasado</span>
+                } @else {
+                  <span class="selo">Em aberto</span>
+                }
+              </td>
+              <td class="acoes">
+                <a
+                  class="botao secundario"
+                  [routerLink]="['/planejamento', plano.id]"
+                  [attr.aria-label]="'Abrir plano ' + plano.id"
+                  >Abrir</a
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <app-paginacao
+        [pagina]="r.pagina"
+        [tamanhoPagina]="r.tamanhoPagina"
+        [total]="r.total"
+        (mudar)="mudarPagina($event)"
+      />
+    } @else {
+      <p>Nenhum plano encontrado.</p>
+    }
+  } @else {
+    <p>Carregando…</p>
+  }
+</section>
+
+<section>
+  <h2>Situação dos pedidos</h2>
+  <p class="ajuda">
+    Mostra se cada pedido confirmado já tem rolos no estoque ou na produção planejada. Quem recebe
+    antes é atendido antes.
+  </p>
+  @if (erroNaCobertura()) {
+    <p class="mensagem erro" role="alert">{{ erroNaCobertura() }}</p>
+  } @else if (cobertura(); as itens) {
+    @if (itens.length) {
+      <app-tabela-cobertura [itens]="itens" />
+    } @else {
+      <p>Nenhum pedido confirmado aguardando entrega.</p>
+    }
+  } @else {
+    <p>Carregando…</p>
+  }
+</section>

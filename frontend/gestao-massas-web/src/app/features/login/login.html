@@ -1,0 +1,26 @@
+<main>
+  <form [formGroup]="form" (ngSubmit)="entrar()">
+    <h1>Gestão de Massas</h1>
+
+    @if (erro()) {
+      <p class="erro" role="alert">{{ erro() }}</p>
+    }
+
+    <label for="login">Usuário</label>
+    <input
+      id="login"
+      type="text"
+      formControlName="login"
+      autocomplete="username"
+      autocapitalize="none"
+      spellcheck="false"
+    />
+
+    <label for="senha">Senha</label>
+    <input id="senha" type="password" formControlName="senha" autocomplete="current-password" />
+
+    <button type="submit" [disabled]="enviando()">
+      {{ enviando() ? 'Entrando…' : 'Entrar' }}
+    </button>
+  </form>
+</main>

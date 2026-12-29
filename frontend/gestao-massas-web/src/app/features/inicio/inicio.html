@@ -1,0 +1,159 @@
+<h1>Olá, {{ usuario()?.nome }}</h1>
+
+@if (erro()) {
+  <p class="mensagem erro" role="alert">{{ erro() }}</p>
+  <button type="button" class="botao secundario" (click)="carregar()">Tentar novamente</button>
+} @else if (painel(); as p) {
+  <section aria-label="Pedidos">
+    <div class="numeros">
+      <a
+        class="numero"
+        [class.atencao]="p.pendentes"
+        routerLink="/pedidos"
+        [queryParams]="{ situacao: 'pendentes' }"
+      >
+        <strong>{{ p.pendentes | number }}</strong>
+        <span>{{ p.pendentes === 1 ? 'Pedido pendente' : 'Pedidos pendentes' }}</span>
+        <small>Falta confirmar</small>
+      </a>
+      <a class="numero" routerLink="/pedidos" [queryParams]="{ situacao: 'confirmados' }">
+        <strong>{{ p.confirmados | number }}</strong>
+        <span>{{ p.confirmados === 1 ? 'Pedido confirmado' : 'Pedidos confirmados' }}</span>
+        <small>Ainda não estão em produção nem prontos</small>
+      </a>
+      <a class="numero" routerLink="/pedidos" [queryParams]="{ situacao: 'aguardando' }">
+        <strong>{{ p.aguardandoEntrega | number }}</strong>
+        <span>Aguardando entrega</span>
+        <small>Confirmados, em produção e prontos</small>
+      </a>
+    </div>
+  </section>
+
+  <section>
+    <h2>Necessidade de produção</h2>
+    @if (p.necessidade.length) {
+      <div class="mensagem atencao">
+        <p>
+          Falta planejar <strong>{{ p.necessidadeGramas | peso }}</strong> de massa para atender os
+          pedidos com entrega até {{ p.necessidadeAte | date: 'dd/MM/yyyy' }}:
+        </p>
+        <ul>
+          @for (item of p.necessidade; track item.produtoId) {
+            <li>
+              <strong>{{ item.quantidade | number }}</strong> × {{ item.produtoNome }}
+            </li>
+          }
+        </ul>
+        <a class="botao" routerLink="/planejamento/novo" [queryParams]="{ ate: p.necessidadeAte }"
+          >Planejar produção</a
+        >
+      </div>
+    } @else {
+      <p class="mensagem sucesso">
+        {{
+          p.aguardandoEntrega
+            ? 'Nada a planejar: os rolos dos pedidos já estão no estoque ou em um plano.'
+            : 'Nenhum pedido confirmado precisa de produção.'
+        }}
+      </p>
+    }
+  </section>
+
+  <section>
+    <h2>Estoque</h2>
+    <div class="numeros">
+      @for (saldo of p.estoque; track saldo.produtoId) {
+        <a class="numero" [class.atencao]="saldo.abaixoDaSeguranca" routerLink="/estoque">
+          <strong>{{ saldo.quantidade | number }}</strong>
+          <span>{{ saldo.produtoNome }}</span>
+          @if (saldo.abaixoDaSeguranca) {
+            <small>Abaixo da segurança, que é {{ saldo.estoqueSeguranca | number }}</small>
+          }
+        </a>
+      } @empty {
+        <p>Nenhum produto ativo. <a routerLink="/produtos/novo">Cadastre um produto</a>.</p>
+      }
+    </div>
+  </section>
+
+  <section>
+    <h2>Próximas entregas</h2>
+    @if (p.proximasEntregas.length) {
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th scope="col">Cliente</th>
+            <th scope="col">Entrega</th>
+            <th scope="col">Falta entregar</th>
+            <th scope="col">Status</th>
+            <th scope="col"><span class="so-leitor">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entrega of p.proximasEntregas; track entrega.pedidoId) {
+            <tr>
+              <td class="principal">{{ entrega.clienteNome }}</td>
+              <td data-rotulo="Entrega">
+                <span class="sem-quebra">{{ entrega.dataEntrega | date: "dd/MM '('EEE')'" }}</span>
+                @if (entrega.atrasada) {
+                  <span class="selo critico">Atrasada</span>
+                }
+              </td>
+              <td data-rotulo="Falta entregar">
+                @for (item of entrega.itens; track item.produtoId) {
+                  <div>{{ item.quantidade | number }} × {{ item.produtoNome }}</div>
+                }
+              </td>
+              <td data-rotulo="Status">
+                <span class="selo">{{ nomes[entrega.status] }}</span>
+              </td>
+              <td class="acoes">
+                <a
+                  class="botao secundario"
+                  [routerLink]="['/pedidos', entrega.pedidoId]"
+                  [attr.aria-label]="
+                    'Abrir pedido ' + entrega.pedidoId + ' de ' + entrega.clienteNome
+                  "
+                  >Abrir</a
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (p.aguardandoEntrega > p.proximasEntregas.length) {
+        <p>
+          <a routerLink="/pedidos" [queryParams]="{ situacao: 'aguardando' }"
+            >Ver todas as {{ p.aguardandoEntrega | number }} entregas</a
+          >
+        </p>
+      }
+    } @else {
+      <p>Nenhum pedido aguardando entrega.</p>
+    }
+  </section>
+
+  <section>
+    <h2>Produções recentes</h2>
+    @if (p.producoesRecentes.length) {
+      <ul class="producoes">
+        @for (producao of p.producoesRecentes; track producao.id) {
+          <li>
+            <a [routerLink]="['/producao', producao.id]">{{
+              producao.data | date: "dd/MM/yyyy '('EEE')'"
+            }}</a>
+            <span>
+              @for (item of producao.itens; track item.produtoId; let ultimo = $last) {
+                {{ item.quantidade | number }} × {{ item.produtoNome }}{{ ultimo ? '' : ' · ' }}
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p>Nenhuma produção registrada.</p>
+    }
+  </section>
+} @else {
+  <p>Carregando…</p>
+}

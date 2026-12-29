@@ -1,0 +1,112 @@
+<h1>{{ id() === undefined ? 'Novo produto' : 'Editar produto' }}</h1>
+
+@if (erro()) {
+  <p class="mensagem erro" role="alert">{{ erro() }}</p>
+}
+
+@if (carregado()) {
+  <form class="cartao" [formGroup]="form" (ngSubmit)="salvar()">
+    <div class="campo">
+      <label for="nome">Nome</label>
+      <input
+        id="nome"
+        type="text"
+        formControlName="nome"
+        maxlength="100"
+        autocomplete="off"
+        placeholder="Exemplo: Rolo de 500 g"
+        [attr.aria-invalid]="invalido('nome')"
+        aria-describedby="erro-nome"
+      />
+      <p id="erro-nome" class="erro-campo">
+        @if (invalido('nome')) {
+          Informe o nome do produto.
+        }
+      </p>
+    </div>
+
+    <div class="campo">
+      <label for="peso">Peso de cada rolo, em gramas</label>
+      <input
+        id="peso"
+        type="text"
+        inputmode="numeric"
+        formControlName="peso"
+        autocomplete="off"
+        placeholder="Exemplo: 500"
+        [attr.aria-invalid]="invalido('peso')"
+        aria-describedby="ajuda-peso erro-peso"
+      />
+      <p id="ajuda-peso" class="ajuda">
+        @if (pesoInformado(); as gramas) {
+          Cada rolo pesa <strong>{{ gramas | peso }}</strong>.
+        } @else {
+          Para 1 kg, digite 1000.
+        }
+      </p>
+      <p id="erro-peso" class="erro-campo">
+        @if (invalido('peso')) {
+          Informe o peso em gramas, sem vírgula.
+        }
+      </p>
+    </div>
+
+    <div class="campo">
+      <label for="preco">Preço de venda (R$)</label>
+      <input
+        id="preco"
+        type="text"
+        inputmode="decimal"
+        formControlName="preco"
+        autocomplete="off"
+        placeholder="0,00"
+        [attr.aria-invalid]="invalido('preco')"
+        aria-describedby="erro-preco"
+      />
+      <p id="erro-preco" class="erro-campo">
+        @if (invalido('preco')) {
+          Informe um preço maior que zero. Exemplo: 12,50.
+        }
+      </p>
+    </div>
+
+    <div class="campo">
+      <label for="estoqueSeguranca">Estoque de segurança, em rolos</label>
+      <input
+        id="estoqueSeguranca"
+        type="text"
+        inputmode="numeric"
+        formControlName="estoqueSeguranca"
+        autocomplete="off"
+        [attr.aria-invalid]="invalido('estoqueSeguranca')"
+        aria-describedby="ajuda-estoque erro-estoque"
+      />
+      <p id="ajuda-estoque" class="ajuda">
+        Quantos rolos você quer ter sempre prontos, além dos pedidos. Se não quiser, digite 0.
+      </p>
+      <p id="erro-estoque" class="erro-campo">
+        @if (invalido('estoqueSeguranca')) {
+          Informe a quantidade de rolos, ou 0.
+        }
+      </p>
+    </div>
+
+    @if (id() !== undefined) {
+      <label class="opcao">
+        <input type="checkbox" formControlName="ativo" />
+        Produto ativo
+      </label>
+    }
+
+    <div class="acoes-formulario">
+      <button type="submit" class="botao" [disabled]="salvando()">
+        {{ salvando() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <a class="botao secundario" routerLink="/produtos">Voltar</a>
+    </div>
+  </form>
+} @else if (erro()) {
+  <a class="botao secundario" routerLink="/produtos">Voltar</a>
+} @else {
+  <p>Carregando…</p>
+}

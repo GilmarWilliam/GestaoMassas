@@ -1,0 +1,28 @@
+# Somente o PostgreSQL de desenvolvimento. A API e o Angular rodam localmente.
+# As variáveis vêm do arquivo .env (veja .env.example).
+name: gestao-massas
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Defina POSTGRES_USER no arquivo .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Defina POSTGRES_DB no arquivo .env}
+    ports:
+      # 127.0.0.1: o banco só aceita conexões deste computador.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - dados_postgres:/var/lib/postgresql/data
+    healthcheck:
+      # -h 127.0.0.1 evita um "pronto" antecipado: na primeira execução, a imagem
+      # sobe um servidor provisório que não atende por rede.
+      # $$ faz a variável ser lida dentro do contêiner.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  dados_postgres:

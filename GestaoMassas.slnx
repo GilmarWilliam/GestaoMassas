@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GestaoMassas.Api/GestaoMassas.Api.csproj" />
+    <Project Path="src/GestaoMassas.Application/GestaoMassas.Application.csproj" />
+    <Project Path="src/GestaoMassas.Domain/GestaoMassas.Domain.csproj" />
+    <Project Path="src/GestaoMassas.Infrastructure/GestaoMassas.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GestaoMassas.IntegrationTests/GestaoMassas.IntegrationTests.csproj" />
+    <Project Path="tests/GestaoMassas.UnitTests/GestaoMassas.UnitTests.csproj" />
+  </Folder>
+</Solution>

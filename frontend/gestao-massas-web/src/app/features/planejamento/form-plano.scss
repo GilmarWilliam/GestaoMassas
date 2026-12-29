@@ -1,0 +1,42 @@
+.tabela th {
+  white-space: normal;
+  overflow-wrap: normal;
+}
+
+.carregando {
+  opacity: 0.6;
+}
+
+details {
+  margin-top: 0.75rem;
+
+  ul {
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+}
+
+summary {
+  display: list-item;
+  padding: 0.625rem 0;
+  color: var(--cor-primaria);
+  cursor: pointer;
+}
+
+.quantidade-de-dias {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  .botao {
+    min-width: 2.75rem;
+    padding: 0;
+    font-size: 1.25rem;
+  }
+
+  .ajuda {
+    margin: 0;
+  }
+}

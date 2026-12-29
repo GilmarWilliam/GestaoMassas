@@ -1,0 +1,90 @@
+@if (saldo(); as s) {
+  <h1>{{ s.possuiHistorico ? 'Ajustar estoque' : 'Informar estoque inicial' }}</h1>
+
+  <form class="cartao" [formGroup]="form" (ngSubmit)="lancar()">
+    <p>
+      <strong>{{ s.produtoNome }}</strong><br />
+      No sistema agora: <strong>{{ s.quantidade | number }}</strong>
+      {{ s.quantidade === 1 ? 'rolo' : 'rolos' }}
+    </p>
+
+    @if (s.possuiHistorico) {
+      <fieldset>
+        <legend>O que aconteceu?</legend>
+        @for (opcao of opcoes; track opcao.tipo) {
+          <label class="escolha">
+            <input type="radio" formControlName="tipo" [value]="opcao.tipo" />
+            <span>
+              <strong>{{ opcao.titulo }}</strong>
+              <span class="ajuda">{{ opcao.ajuda }}</span>
+            </span>
+          </label>
+        }
+      </fieldset>
+    }
+
+    <div class="campo">
+      <label for="quantidade">{{
+        form.value.tipo === 'Contagem' || form.value.tipo === 'EstoqueInicial'
+          ? 'Quantos rolos existem'
+          : 'Quantidade de rolos'
+      }}</label>
+      <input
+        id="quantidade"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        formControlName="quantidade"
+        [attr.aria-invalid]="invalido('quantidade')"
+        aria-describedby="depois erro-quantidade"
+      />
+      @let depois = saldoDepois();
+      <p id="depois" class="ajuda" aria-live="polite">
+        @if (depois !== null && depois >= 0) {
+          O estoque ficará com <strong>{{ depois | number }}</strong>.
+        }
+      </p>
+      <p id="erro-quantidade" class="erro-campo" aria-live="polite">
+        @if (invalido('quantidade')) {
+          Informe a quantidade, só com números.
+        } @else if (depois !== null && depois < 0) {
+          Só há {{ s.quantidade | number }} em estoque.
+        }
+      </p>
+    </div>
+
+    <div class="campo">
+      <label for="motivo">Motivo</label>
+      <input
+        id="motivo"
+        type="text"
+        maxlength="300"
+        autocomplete="off"
+        formControlName="motivo"
+        [attr.aria-invalid]="invalido('motivo')"
+        aria-describedby="erro-motivo"
+      />
+      <p id="erro-motivo" class="erro-campo">
+        @if (invalido('motivo')) {
+          Informe o motivo.
+        }
+      </p>
+    </div>
+
+    @if (erro()) {
+      <p class="mensagem erro" role="alert">{{ erro() }}</p>
+    }
+
+    <div class="acoes-formulario">
+      <button type="submit" class="botao" [disabled]="enviando()">
+        {{ enviando() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <a class="botao secundario" routerLink="/estoque">Voltar</a>
+    </div>
+  </form>
+} @else if (erro()) {
+  <p class="mensagem erro" role="alert">{{ erro() }}</p>
+  <a class="botao secundario" routerLink="/estoque">Voltar</a>
+} @else {
+  <p>Carregando…</p>
+}
